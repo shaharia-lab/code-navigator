@@ -280,14 +280,14 @@ impl TypeScriptParser {
         let parent = node.parent();
         let mut func_name = String::new();
 
-        if let Some(parent_node) = parent {
-            if parent_node.kind() == "variable_declarator" {
-                let mut cursor = parent_node.walk();
-                for child in parent_node.children(&mut cursor) {
-                    if child.kind() == "identifier" {
-                        func_name = source[child.byte_range()].to_string();
-                        break;
-                    }
+        if let Some(parent_node) = parent
+            && parent_node.kind() == "variable_declarator"
+        {
+            let mut cursor = parent_node.walk();
+            for child in parent_node.children(&mut cursor) {
+                if child.kind() == "identifier" {
+                    func_name = source[child.byte_range()].to_string();
+                    break;
                 }
             }
         }

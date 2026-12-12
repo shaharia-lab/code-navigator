@@ -28,15 +28,15 @@ fn load_graph(path: &Path) -> Result<CodeGraph> {
 
     // Phase 3: Try to load cached indices
     let idx_path = path.with_extension("idx");
-    if idx_path.exists() {
-        if let Ok(cached_indices) = SerializedIndices::load(path) {
-            let graph_hash = graph.compute_hash();
-            // Validate cache matches current graph
-            if cached_indices.validate(graph.nodes.len(), graph.edges.len(), &graph_hash) {
-                // Cache is valid - apply it
-                graph.apply_indices(cached_indices);
-                return Ok(graph);
-            }
+    if idx_path.exists()
+        && let Ok(cached_indices) = SerializedIndices::load(path)
+    {
+        let graph_hash = graph.compute_hash();
+        // Validate cache matches current graph
+        if cached_indices.validate(graph.nodes.len(), graph.edges.len(), &graph_hash) {
+            // Cache is valid - apply it
+            graph.apply_indices(cached_indices);
+            return Ok(graph);
         }
     }
 
@@ -167,12 +167,12 @@ fn detect_changed_files_timestamp(
         // Check if file is new or modified
         if let Some(file_meta) = existing_graph.metadata.file_metadata.get(&path_str) {
             // File exists in graph, check if modified
-            if let Ok(metadata) = fs::metadata(path) {
-                if let Ok(modified) = metadata.modified() {
-                    let modified_str = format!("{:?}", modified);
-                    if modified_str != file_meta.last_modified {
-                        changed_files.push(path.to_path_buf());
-                    }
+            if let Ok(metadata) = fs::metadata(path)
+                && let Ok(modified) = metadata.modified()
+            {
+                let modified_str = format!("{:?}", modified);
+                if modified_str != file_meta.last_modified {
+                    changed_files.push(path.to_path_buf());
                 }
             }
         } else {
@@ -345,20 +345,23 @@ fn main() -> Result<()> {
                     "go" => {
                         let mut parser = GoParser::new()?;
                         for file_path in &files_to_parse {
-                            if let Err(e) = parser.parse_file(file_path, &mut existing_graph) {
-                                if !cli.quiet {
-                                    println!(
-                                        "{} Failed to parse {}: {}",
-                                        "⚠".yellow(),
-                                        file_path.display(),
-                                        e
-                                    );
+                            match parser.parse_file(file_path, &mut existing_graph) {
+                                Err(e) => {
+                                    if !cli.quiet {
+                                        println!(
+                                            "{} Failed to parse {}: {}",
+                                            "⚠".yellow(),
+                                            file_path.display(),
+                                            e
+                                        );
+                                    }
                                 }
-                            } else {
-                                files_parsed += 1;
-                                // Track file metadata
-                                if let Ok(metadata) = fs::metadata(file_path) {
-                                    if let Ok(modified) = metadata.modified() {
+                                _ => {
+                                    files_parsed += 1;
+                                    // Track file metadata
+                                    if let Ok(metadata) = fs::metadata(file_path)
+                                        && let Ok(modified) = metadata.modified()
+                                    {
                                         existing_graph.track_file_metadata(
                                             file_path,
                                             format!("{:?}", modified),
@@ -371,19 +374,22 @@ fn main() -> Result<()> {
                     "typescript" | "ts" => {
                         let mut parser = TypeScriptParser::new(Language::TypeScript)?;
                         for file_path in &files_to_parse {
-                            if let Err(e) = parser.parse_file(file_path, &mut existing_graph) {
-                                if !cli.quiet {
-                                    println!(
-                                        "{} Failed to parse {}: {}",
-                                        "⚠".yellow(),
-                                        file_path.display(),
-                                        e
-                                    );
+                            match parser.parse_file(file_path, &mut existing_graph) {
+                                Err(e) => {
+                                    if !cli.quiet {
+                                        println!(
+                                            "{} Failed to parse {}: {}",
+                                            "⚠".yellow(),
+                                            file_path.display(),
+                                            e
+                                        );
+                                    }
                                 }
-                            } else {
-                                files_parsed += 1;
-                                if let Ok(metadata) = fs::metadata(file_path) {
-                                    if let Ok(modified) = metadata.modified() {
+                                _ => {
+                                    files_parsed += 1;
+                                    if let Ok(metadata) = fs::metadata(file_path)
+                                        && let Ok(modified) = metadata.modified()
+                                    {
                                         existing_graph.track_file_metadata(
                                             file_path,
                                             format!("{:?}", modified),
@@ -396,19 +402,22 @@ fn main() -> Result<()> {
                     "javascript" | "js" => {
                         let mut parser = TypeScriptParser::new(Language::JavaScript)?;
                         for file_path in &files_to_parse {
-                            if let Err(e) = parser.parse_file(file_path, &mut existing_graph) {
-                                if !cli.quiet {
-                                    println!(
-                                        "{} Failed to parse {}: {}",
-                                        "⚠".yellow(),
-                                        file_path.display(),
-                                        e
-                                    );
+                            match parser.parse_file(file_path, &mut existing_graph) {
+                                Err(e) => {
+                                    if !cli.quiet {
+                                        println!(
+                                            "{} Failed to parse {}: {}",
+                                            "⚠".yellow(),
+                                            file_path.display(),
+                                            e
+                                        );
+                                    }
                                 }
-                            } else {
-                                files_parsed += 1;
-                                if let Ok(metadata) = fs::metadata(file_path) {
-                                    if let Ok(modified) = metadata.modified() {
+                                _ => {
+                                    files_parsed += 1;
+                                    if let Ok(metadata) = fs::metadata(file_path)
+                                        && let Ok(modified) = metadata.modified()
+                                    {
                                         existing_graph.track_file_metadata(
                                             file_path,
                                             format!("{:?}", modified),
@@ -421,19 +430,22 @@ fn main() -> Result<()> {
                     "python" | "py" => {
                         let mut parser = PythonParser::new()?;
                         for file_path in &files_to_parse {
-                            if let Err(e) = parser.parse_file(file_path, &mut existing_graph) {
-                                if !cli.quiet {
-                                    println!(
-                                        "{} Failed to parse {}: {}",
-                                        "⚠".yellow(),
-                                        file_path.display(),
-                                        e
-                                    );
+                            match parser.parse_file(file_path, &mut existing_graph) {
+                                Err(e) => {
+                                    if !cli.quiet {
+                                        println!(
+                                            "{} Failed to parse {}: {}",
+                                            "⚠".yellow(),
+                                            file_path.display(),
+                                            e
+                                        );
+                                    }
                                 }
-                            } else {
-                                files_parsed += 1;
-                                if let Ok(metadata) = fs::metadata(file_path) {
-                                    if let Ok(modified) = metadata.modified() {
+                                _ => {
+                                    files_parsed += 1;
+                                    if let Ok(metadata) = fs::metadata(file_path)
+                                        && let Ok(modified) = metadata.modified()
+                                    {
                                         existing_graph.track_file_metadata(
                                             file_path,
                                             format!("{:?}", modified),
@@ -517,7 +529,7 @@ fn main() -> Result<()> {
                 }
 
                 // Record parse duration
-                if let (Some(ref mut timer), Some(start)) = (&mut bench_timer, parse_start) {
+                if let (Some(timer), Some(start)) = (&mut bench_timer, parse_start) {
                     timer.parsing_duration = Some(start.elapsed());
                 }
 
@@ -530,13 +542,11 @@ fn main() -> Result<()> {
                     .filter(|e| e.path().extension().and_then(|s| s.to_str()) == Some(file_ext))
                 {
                     let path = entry.path();
-                    if let Ok(metadata) = fs::metadata(path) {
-                        if let Ok(modified) = metadata.modified() {
-                            new_graph.track_file_metadata(
-                                &path.to_path_buf(),
-                                format!("{:?}", modified),
-                            );
-                        }
+                    if let Ok(metadata) = fs::metadata(path)
+                        && let Ok(modified) = metadata.modified()
+                    {
+                        new_graph
+                            .track_file_metadata(&path.to_path_buf(), format!("{:?}", modified));
                     }
                 }
 
@@ -569,7 +579,7 @@ fn main() -> Result<()> {
             fast_compressed::save_to_file(&graph, &output.to_string_lossy())?;
 
             // Record serialization duration
-            if let (Some(ref mut timer), Some(start)) = (&mut bench_timer, serialization_start) {
+            if let (Some(timer), Some(start)) = (&mut bench_timer, serialization_start) {
                 timer.serialization_duration = Some(start.elapsed());
             }
 
@@ -582,48 +592,38 @@ fn main() -> Result<()> {
             }
 
             // Display benchmark results if enabled
-            if *benchmark {
-                if let Some(timer) = bench_timer {
-                    use std::fs;
-                    let output_size = fs::metadata(output).map(|m| m.len()).unwrap_or(0);
+            if *benchmark && let Some(timer) = bench_timer {
+                use std::fs;
+                let output_size = fs::metadata(output).map(|m| m.len()).unwrap_or(0);
 
-                    let metrics = BenchmarkMetrics::new(
-                        &timer,
-                        total_loc,
-                        graph.metadata.stats.files_parsed,
-                        lang.to_string(),
-                        graph.nodes.len(),
-                        graph.edges.len(),
-                        output_size,
-                    );
+                let metrics = BenchmarkMetrics::new(
+                    &timer,
+                    total_loc,
+                    graph.metadata.stats.files_parsed,
+                    lang.to_string(),
+                    graph.nodes.len(),
+                    graph.edges.len(),
+                    output_size,
+                );
 
-                    metrics.display();
+                metrics.display();
 
-                    // Export to JSON if requested
-                    if let Some(json_path) = benchmark_json {
-                        match metrics.to_json() {
-                            Ok(json) => {
-                                if let Err(e) = fs::write(json_path, json) {
-                                    eprintln!(
-                                        "{} Failed to write benchmark JSON: {}",
-                                        "⚠".yellow(),
-                                        e
-                                    );
-                                } else if !cli.quiet {
-                                    println!(
-                                        "  {} Benchmark JSON: {}",
-                                        "→".blue(),
-                                        json_path.display().to_string().cyan()
-                                    );
-                                }
-                            }
-                            Err(e) => {
-                                eprintln!(
-                                    "{} Failed to serialize benchmark data: {}",
-                                    "⚠".yellow(),
-                                    e
+                // Export to JSON if requested
+                if let Some(json_path) = benchmark_json {
+                    match metrics.to_json() {
+                        Ok(json) => {
+                            if let Err(e) = fs::write(json_path, json) {
+                                eprintln!("{} Failed to write benchmark JSON: {}", "⚠".yellow(), e);
+                            } else if !cli.quiet {
+                                println!(
+                                    "  {} Benchmark JSON: {}",
+                                    "→".blue(),
+                                    json_path.display().to_string().cyan()
                                 );
                             }
+                        }
+                        Err(e) => {
+                            eprintln!("{} Failed to serialize benchmark data: {}", "⚠".yellow(), e);
                         }
                     }
                 }
@@ -1127,7 +1127,7 @@ fn main() -> Result<()> {
                         .filter(|(_, count)| *count >= threshold_val)
                         .collect();
 
-                    results.sort_by(|a, b| b.1.cmp(&a.1));
+                    results.sort_by_key(|a| std::cmp::Reverse(a.1));
 
                     if let Some(limit_count) = limit {
                         results.truncate(*limit_count);

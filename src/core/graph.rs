@@ -425,11 +425,11 @@ impl CodeGraph {
                         if edge.to == target_name {
                             let mut complete_path = current_path.clone();
                             // Find the target node index
-                            if let Some(target_indices) = self.by_name.get(&edge.to) {
-                                if let Some(&target_idx) = target_indices.first() {
-                                    complete_path.push(target_idx);
-                                    paths.push(complete_path);
-                                }
+                            if let Some(target_indices) = self.by_name.get(&edge.to)
+                                && let Some(&target_idx) = target_indices.first()
+                            {
+                                complete_path.push(target_idx);
+                                paths.push(complete_path);
                             }
                             continue;
                         }
@@ -521,15 +521,15 @@ impl CodeGraph {
                 // Continue BFS to intermediate nodes
                 if let Some(target_indices) = self.by_name.get(&edge.to) {
                     for &idx in target_indices {
-                        if let Some(next_node) = self.nodes.get(idx) {
-                            if visited.insert(next_node.id.clone()) {
-                                parent.insert(
-                                    next_node.id.clone(),
-                                    (current_id.clone(), edge.to.clone()),
-                                );
-                                depth_map.insert(next_node.id.clone(), current_depth + 1);
-                                queue.push_back(next_node.id.clone());
-                            }
+                        if let Some(next_node) = self.nodes.get(idx)
+                            && visited.insert(next_node.id.clone())
+                        {
+                            parent.insert(
+                                next_node.id.clone(),
+                                (current_id.clone(), edge.to.clone()),
+                            );
+                            depth_map.insert(next_node.id.clone(), current_depth + 1);
+                            queue.push_back(next_node.id.clone());
                         }
                     }
                 }
@@ -574,7 +574,7 @@ impl CodeGraph {
             })
             .collect();
 
-        results.sort_by(|a, b| b.call_count.cmp(&a.call_count));
+        results.sort_by_key(|a| std::cmp::Reverse(a.call_count));
         results.truncate(limit);
         results
     }
@@ -658,17 +658,17 @@ impl CodeGraph {
             let mut include = true;
 
             // Apply package filter
-            if let Some(package) = package_filter {
-                if node.package != package {
-                    include = false;
-                }
+            if let Some(package) = package_filter
+                && node.package != package
+            {
+                include = false;
             }
 
             // Apply type filter
-            if let Some(node_type) = type_filter {
-                if &node.node_type != node_type {
-                    include = false;
-                }
+            if let Some(node_type) = type_filter
+                && &node.node_type != node_type
+            {
+                include = false;
             }
 
             // Exclude tests
