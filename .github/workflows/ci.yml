@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -43,13 +46,13 @@ jobs:
           key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Run tests
-        run: cargo test --verbose
+        run: cargo test --locked --verbose
 
       - name: Run cargo fmt
         run: cargo fmt --all -- --check
 
       - name: Run cargo clippy
-        run: cargo clippy -- -D warnings
+        run: cargo clippy --locked -- -D warnings
 
   build:
     name: Build
@@ -66,7 +69,7 @@ jobs:
         run: rustup toolchain install
 
       - name: Build release binary
-        run: cargo build --release --verbose
+        run: cargo build --release --locked --verbose
 
       - name: Upload artifact (Linux)
         if: matrix.os == 'ubuntu-latest'
