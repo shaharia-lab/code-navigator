@@ -53,4 +53,4 @@ Keep `.pre-commit-config.yaml` in sync with `.github/workflows/ci.yml` whenever 
 
 - `Cargo.lock` is committed and CI runs with `--locked`. After changing dependencies in `Cargo.toml`, update and commit `Cargo.lock`.
 - GitHub Actions in `.github/workflows/` are pinned to full 40-character commit SHAs with version comments. Keep new or updated actions SHA-pinned.
-- Releases are triggered by pushing `v*` tags (`.github/workflows/release.yml`), which builds cross-platform archives, generates build provenance attestations, uploads release assets, and opens a Homebrew tap PR.
+- Releases are triggered by pushing `v*` tags (`.github/workflows/release.yml`), which builds cross-platform archives, generates build provenance attestations, uploads release assets, and updates the Homebrew tap formulas.

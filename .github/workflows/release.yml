@@ -99,22 +99,34 @@ jobs:
     name: Update Homebrew Formula
     needs: build-release
     runs-on: ubuntu-latest
+    # Holds the Homebrew publisher App's credentials. It admits v* tags only, so
+    # no other branch's workflow can read them.
+    environment: publish
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@4d991eb9b905ef189e4c376166672c3f2f230481 # v2.11.0
         with:
           egress-policy: audit
 
-      - name: Open Homebrew formula update PR
+      - name: Mint a token for the tap publisher, limited to the tap's contents
+        id: tap-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.HOMEBREW_TAP_APP_CLIENT_ID }}
+          private-key: ${{ secrets.HOMEBREW_TAP_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: homebrew-tap
+          permission-contents: write
+
+      - name: Update Homebrew formulas
         env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GH_TOKEN: ${{ steps.tap-token.outputs.token }}
         run: |
           set -euo pipefail
           VERSION="${{ github.ref_name }}"
           VERSION_NUM="${VERSION#v}"
           VERSION_CLASS=$(echo "$VERSION_NUM" | tr -d '.')
           TAP_REPO="shaharia-lab/homebrew-tap"
-          PR_BRANCH="chore/codenav-${VERSION_NUM}"
 
           # Calculate SHA256 for all binaries
           echo "Calculating SHA256 checksums..."
@@ -197,44 +209,31 @@ jobs:
             end
           end"
 
-          # Create a branch off main so updates go through a PR instead of pushing to main directly
-          BASE_SHA=$(gh api "repos/${TAP_REPO}/git/ref/heads/main" --jq '.object.sha')
-          gh api --method POST "repos/${TAP_REPO}/git/refs" \
-            -f ref="refs/heads/${PR_BRANCH}" \
-            -f sha="${BASE_SHA}" || true
-
-          # Update main formula on PR branch
-          echo "Updating main formula codenav.rb on ${PR_BRANCH}..."
-          MAIN_SHA=$(gh api "repos/${TAP_REPO}/contents/Formula/codenav.rb?ref=${PR_BRANCH}" --jq '.sha' 2>/dev/null || echo "")
+          # Update main formula
+          echo "Updating main formula codenav.rb..."
+          MAIN_SHA=$(gh api "repos/${TAP_REPO}/contents/Formula/codenav.rb" --jq '.sha' 2>/dev/null || echo "")
           if [ -n "$MAIN_SHA" ]; then
             gh api --method PUT "repos/${TAP_REPO}/contents/Formula/codenav.rb" \
               -f message="codenav ${VERSION_NUM}" \
               -f content="$(echo "$MAIN_FORMULA" | base64 -w0)" \
               -f sha="$MAIN_SHA" \
-              -f branch="${PR_BRANCH}"
+              -f branch="main"
           else
             gh api --method PUT "repos/${TAP_REPO}/contents/Formula/codenav.rb" \
               -f message="codenav ${VERSION_NUM}" \
               -f content="$(echo "$MAIN_FORMULA" | base64 -w0)" \
-              -f branch="${PR_BRANCH}"
+              -f branch="main"
           fi
 
-          # Create versioned formula on PR branch if it doesn't exist
-          if gh api "repos/${TAP_REPO}/contents/Formula/codenav@${VERSION_NUM}.rb?ref=${PR_BRANCH}" --silent 2>/dev/null; then
+          # Create versioned formula if it doesn't exist
+          if gh api "repos/${TAP_REPO}/contents/Formula/codenav@${VERSION_NUM}.rb" --silent 2>/dev/null; then
             echo "Versioned formula codenav@${VERSION_NUM}.rb already exists, skipping"
           else
-            echo "Creating versioned formula codenav@${VERSION_NUM}.rb on ${PR_BRANCH}..."
+            echo "Creating versioned formula codenav@${VERSION_NUM}.rb..."
             gh api --method PUT "repos/${TAP_REPO}/contents/Formula/codenav@${VERSION_NUM}.rb" \
               -f message="Add codenav@${VERSION_NUM} versioned formula" \
               -f content="$(echo "$VERSIONED_FORMULA" | base64 -w0)" \
-              -f branch="${PR_BRANCH}"
+              -f branch="main"
           fi
 
-          # Open PR against main
-          gh api --method POST "repos/${TAP_REPO}/pulls" \
-            -f title="codenav ${VERSION_NUM}" \
-            -f head="${PR_BRANCH}" \
-            -f base="main" \
-            -f body="Automated Homebrew formula update for code-navigator ${VERSION}."
-
-          echo "Homebrew formula PR opened successfully!"
+          echo "Homebrew formulas updated successfully!"
